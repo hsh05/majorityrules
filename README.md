@@ -27,7 +27,7 @@ Receipts are read most accurately by OpenAI vision, using **each user's own Open
 3. Deploy the security rules: `firebase deploy --only firestore:rules`.
 
 ## 2. Backend
-Local (needs Java 17+ and `tesseract` on PATH):
+Local (needs Java 17+ and Tesseract: on PATH, or set `OCR_TESSERACT` to its full path, e.g. `C:\Program Files\Tesseract-OCR\tesseract.exe`):
 ```
 cd backend && mvn spring-boot:run
 cd backend && mvn test                    # split math + OCR parsing tests

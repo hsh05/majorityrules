@@ -1,5 +1,6 @@
 package app.majority.receipts;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -22,6 +23,10 @@ public class ReceiptExtractor {
     private static final Pattern LINE =
             Pattern.compile("^(.*?)[\\s.]*[$€£]?\\s*(-?\\d{1,6}[.,]\\d{2})\\s*[A-Za-z]?$");
 
+    /** The tesseract command: a full path, or a name found on PATH. */
+    @Value("${ocr.tesseract:tesseract}")
+    String tesseract = "tesseract";
+
     public Dto.Receipt extract(byte[] image) throws Exception {
         return parseText(runTesseract(image));
     }
@@ -35,7 +40,7 @@ public class ReceiptExtractor {
             Files.write(in, image);
             // Output goes to a file, not a pipe: reading a pipe would block until the
             // process exits, which would make the timeout below unreachable.
-            Process p = new ProcessBuilder("tesseract", in.toString(), "stdout", "--psm", "6")
+            Process p = new ProcessBuilder(tesseract, in.toString(), "stdout", "--psm", "6")
                     .redirectError(ProcessBuilder.Redirect.DISCARD)
                     .redirectOutput(out.toFile())
                     .start();

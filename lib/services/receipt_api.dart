@@ -70,7 +70,7 @@ class ReceiptApi {
         if (res.statusCode == 200 || res.statusCode == 202) {
           return (jsonDecode(res.body) as Map<String, dynamic>)['id'] as String;
         }
-        throw Exception('Upload failed (${res.statusCode})');
+        throw Exception('Could not upload the receipt (${res.statusCode}).');
       } catch (e) {
         if (attempt >= 3) rethrow;
         await Future.delayed(const Duration(seconds: 2));

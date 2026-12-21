@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -113,7 +115,6 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
         ),
       ),
     );
-    ctl.dispose();
     if (result == null || !mounted) return;
     if (result.isEmpty) {
       await _keys.deleteOpenAiKey();
@@ -191,7 +192,9 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => stage = Stage.pick);
-      _snack('Could not read that receipt: ${e.toString().replaceFirst('Exception: ', '')}');
+      _snack(e is TimeoutException
+          ? (e.message ?? 'That took too long. Please try again.')
+          : e.toString().replaceFirst('Exception: ', ''));
     }
   }
 
@@ -235,8 +238,8 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
         ],
       ),
     );
-    name.dispose();
-    price.dispose();
+    // Controllers are not disposed here: the dialog is still animating out and
+    // its TextFields still read them. They are freed with the closed dialog.
     if (!mounted || result == null) return;
     setState(() {
       if (result == false && index != null) {
@@ -271,7 +274,6 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
         ],
       ),
     );
-    ctl.dispose();
     if (n != null && n.trim().isNotEmpty) setState(() => people.add(n.trim()));
   }
 

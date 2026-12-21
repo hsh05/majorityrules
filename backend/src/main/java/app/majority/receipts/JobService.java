@@ -37,7 +37,7 @@ public class JobService {
                 put(id, new Dto.JobView("DONE", extractor.extract(image), null));
             } catch (Exception e) {
                 log.error("Receipt job {} failed", id, e);
-                put(id, new Dto.JobView("FAILED", null, "Could not read this receipt."));
+                put(id, new Dto.JobView("FAILED", null, failureMessage(e)));
             }
         });
         return id;
@@ -56,5 +56,14 @@ public class JobService {
     void evictOld() {
         Instant cutoff = Instant.now().minus(TTL);
         jobs.entrySet().removeIf(e -> e.getValue().updated().isBefore(cutoff));
+    }
+
+    /** A message the user can act on, without leaking internals. */
+    static String failureMessage(Exception e) {
+        String m = String.valueOf(e.getMessage());
+        if (m.contains("Cannot run program")) {
+            return "Text recognition is not available on the server right now.";
+        }
+        return "Could not read this receipt. Try a sharper, well-lit photo.";
     }
 }
