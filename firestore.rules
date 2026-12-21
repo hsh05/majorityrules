@@ -2,26 +2,59 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
-    function isHost(code) {
-      return get(/databases/$(database)/documents/rooms/$(code)).data.hostUid == request.auth.uid;
+    function roomData(code) {
+      return get(/databases/$(database)/documents/rooms/$(code)).data;
     }
+    function isHost(code) { return roomData(code).hostUid == request.auth.uid; }
+    function isPlayer(code) {
+      return exists(/databases/$(database)/documents/rooms/$(code)/players/$(request.auth.uid));
+    }
+    function phaseIs(code, phase) { return roomData(code).phase == phase; }
+    function shortText(v, max) { return v is string && v.size() > 0 && v.size() <= max; }
+
     match /rooms/{code} {
       allow read: if signedIn();
-      allow create: if signedIn() && request.resource.data.hostUid == request.auth.uid;
-      allow update, delete: if signedIn() && resource.data.hostUid == request.auth.uid;
+      allow create: if signedIn()
+        && request.resource.data.hostUid == request.auth.uid
+        && request.resource.data.phase == 'lobby';
+      // Only the host drives the game, and can never hand the room to someone else.
+      allow update: if signedIn()
+        && resource.data.hostUid == request.auth.uid
+        && request.resource.data.hostUid == resource.data.hostUid;
+      allow delete: if signedIn() && resource.data.hostUid == request.auth.uid;
 
       match /players/{uid} {
         allow read: if signedIn();
-        allow write: if signedIn() && request.auth.uid == uid;
+        allow write: if signedIn() && request.auth.uid == uid
+          && shortText(request.resource.data.name, 20);
+        allow delete: if signedIn() && (request.auth.uid == uid || isHost(code));
       }
+
       match /ideas/{id} {
         allow read: if signedIn();
-        allow create: if signedIn() && request.resource.data.authorUid == request.auth.uid;
+        allow create: if signedIn()
+          && isPlayer(code)
+          && phaseIs(code, 'suggest')
+          && request.resource.data.authorUid == request.auth.uid
+          && shortText(request.resource.data.text, 40);
         allow delete: if signedIn() && (resource.data.authorUid == request.auth.uid || isHost(code));
       }
+
       match /votes/{id} {
         allow read: if signedIn();
-        allow create, update: if signedIn() && request.resource.data.uid == request.auth.uid;
+        // One vote per player per match: the doc id is "{round}_{match}_{uid}", and
+        // only the round that is currently open accepts votes.
+        allow create, update: if signedIn()
+          && isPlayer(code)
+          && phaseIs(code, 'vote')
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.round == roomData(code).round
+          && request.resource.data.match is int
+          && request.resource.data.match >= 0
+          && request.resource.data.match < roomData(code).matchups.size()
+          && request.resource.data.choice is string
+          && id == string(request.resource.data.round) + '_'
+                   + string(request.resource.data.match) + '_' + request.auth.uid;
         allow delete: if signedIn() && isHost(code);
       }
     }

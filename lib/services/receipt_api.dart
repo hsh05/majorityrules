@@ -6,15 +6,36 @@ import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 
 import '../models.dart';
+import 'openai_receipt.dart';
 
 class ReceiptApi {
   static const baseUrl =
-      ///   flutter run --dart-define=API_URL=https://your-service.onrender.com
+      // flutter run --dart-define=API_URL=https://your-service.onrender.com
       String.fromEnvironment('API_URL', defaultValue: 'http://10.0.2.2:8080');
 
   Uri _u(String path) => Uri.parse('$baseUrl$path');
 
-  Future<Receipt> process(
+  final _openAi = OpenAiReceiptReader();
+
+  /// Reads a receipt. With [openAiKey] the photo goes straight from this device
+  /// to OpenAI; without one (or if OpenAI has a transient failure) it uses the
+  /// backend's free Tesseract OCR. A rejected key is rethrown, not hidden.
+  Future<Receipt> process(Uint8List bytes, String filename, void Function(String) onStatus,
+      {String? openAiKey}) async {
+    if (openAiKey != null) {
+      onStatus('Reading your receipt with OpenAI...');
+      try {
+        return await _openAi.read(bytes, filename, openAiKey);
+      } on OpenAiKeyException {
+        rethrow;
+      } catch (_) {
+        onStatus('OpenAI did not answer, trying basic OCR...');
+      }
+    }
+    return _viaBackend(bytes, filename, onStatus);
+  }
+
+  Future<Receipt> _viaBackend(
       Uint8List bytes, String filename, void Function(String) onStatus) async {
     await _waitForServer(onStatus);
     onStatus('Uploading your receipt...');
@@ -66,12 +87,15 @@ class ReceiptApi {
           final j = jsonDecode(res.body) as Map<String, dynamic>;
           if (j['status'] == 'DONE') return Receipt.fromJson(j['result']);
           if (j['status'] == 'FAILED') throw Exception(j['error'] ?? 'Could not read receipt');
+        } else if (res.statusCode == 404) {
+          // Jobs live in memory, so a server restart loses them.
+          throw Exception('The server restarted while reading. Please try again.');
         }
       } on TimeoutException {/* retry */}
       onStatus('Crunching the numbers...');
       await Future.delayed(const Duration(seconds: 2));
     }
-    throw TimeoutException('Reading the recepit took too long.');
+    throw TimeoutException('Reading the receipt took too long.');
   }
 
   Future<List<PersonShare>> split(Map<String, dynamic> payload) async {

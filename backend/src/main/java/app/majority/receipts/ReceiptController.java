@@ -28,9 +28,7 @@ public class ReceiptController {
     public ResponseEntity<Map<String, String>> upload(@RequestParam("image") MultipartFile image)
             throws IOException {
         if (image.isEmpty()) throw new IllegalArgumentException("Empty image");
-        String type = image.getContentType();
-        if (type == null || !type.startsWith("image/")) type = "image/jpeg";
-        String id = jobs.submit(image.getBytes(), type);
+        String id = jobs.submit(image.getBytes());
         return ResponseEntity.status(HttpStatus.ACCEPTED).body(Map.of("id", id));
     }
 

@@ -105,7 +105,7 @@ class RoomService {
   }
 
   Future<void> castVote(String code, int round, int match, String choiceId) =>
-      room(code).collection('votes').doc('${round}_${match}_${uid}').set({
+      room(code).collection('votes').doc('${round}_${match}_$uid').set({
         'round': round,
         'match': match,
         'choice': choiceId,

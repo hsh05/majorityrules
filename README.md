@@ -1,48 +1,64 @@
 # Majority Rules
 
-Flutter app (`app/`) + Spring Boot receipt backend (`backend/`).
+A Flutter app with two tools for groups:
+
+- **Majority Rules**: everyone in a room suggests ideas, then a knockout bracket vote picks the winner.
+- **Split a receipt**: snap a photo, fix anything misread, and see who owes what, tax and tip included.
+
+The Flutter app lives in the repo root (`lib/`). A small Spring Boot service in `backend/` does free OCR
+and the split math.
+
+## Bring your own OpenAI key
+
+Receipts are read most accurately by OpenAI vision, using **each user's own OpenAI API key**:
+
+- In the app, tap the key icon on *Split a receipt* and paste a key from
+  [platform.openai.com/api-keys](https://platform.openai.com/api-keys).
+- The key is kept in the device's secure storage (Keychain / Android Keystore) and sent **only to
+  api.openai.com**, straight from the phone. It never touches the backend, and usage is billed to the
+  user's own OpenAI account.
+- With no key, the app falls back to free Tesseract OCR on the backend (fine for clear printed receipts).
+- Optional: pick the model with `--dart-define=OPENAI_MODEL=gpt-4o-mini` (the default).
 
 ## 1. Firebase
 1. Create a Firebase project. Enable **Authentication → Anonymous** and create a **Firestore** database.
-2. `dart pub global activate flutterfire_cli`
-3. In `app/`: `flutter create . --project-name majority_rules --platforms=android,ios,web`
-   (adds platform folders; keeps `lib/` and `pubspec.yaml`), then `flutterfire configure`
-   (overwrites `lib/firebase_options.dart`).
-4. Deploy rules: `firebase deploy --only firestore:rules` (uses `app/firestore.rules`).
-5. `flutter pub upgrade --major-versions`, then `flutter pub get`.
-
-Platform notes: iOS needs `NSCameraUsageDescription` and `NSPhotoLibraryUsageDescription` in
-`ios/Runner/Info.plist`. Android may need `minSdkVersion 23` for Firebase.
+2. `dart pub global activate flutterfire_cli`, then `flutterfire configure` in the repo root
+   (rewrites `lib/firebase_options.dart` and `android/app/google-services.json` for your project).
+3. Deploy the security rules: `firebase deploy --only firestore:rules`.
 
 ## 2. Backend
-Local (needs Java 21 + Maven, and `tesseract` on PATH for the free OCR path):
+Local (needs Java 17+ and `tesseract` on PATH):
 ```
 cd backend && mvn spring-boot:run
+cd backend && mvn test                    # split math + OCR parsing tests
 ```
-Optional better accuracy: `export OPENAI_API_KEY=sk-...` (falls back to Tesseract if the call fails).
-
-Deploy: the `Dockerfile` installs Tesseract. Any container host works; free tiers that sleep
-when idle are exactly what the app's wake-up polling is built for. Set `OPENAI_API_KEY` as a
-secret env var on the host, never in the app.
+Deploy: the `Dockerfile` builds the jar and installs Tesseract. Any container host works. Free tiers
+that sleep when idle are fine, because the app pings `/health` and waits for the server to wake up.
+The backend needs **no secrets**.
 
 ## 3. Run the app
 ```
+flutter pub get
+flutter test
 flutter run --dart-define=API_URL=https://your-backend.example.com
 ```
-Android emulator default is `http://10.0.2.2:8080` (your machine's localhost).
+Without `API_URL` the app uses `http://10.0.2.2:8080` (your computer's localhost from the Android
+emulator). Plain `http` is allowed only in debug builds, so release builds need an `https` backend.
 
 ## How it works
 - Room doc `rooms/{code}` holds `phase` (lobby → suggest → vote → results). Every client streams it,
-  so the host changing phase moves everyone together.
-- Bracket: host shuffles ideas and pairs them; an odd count gives one idea a bye (never the same idea
-  twice if avoidable). "Close round" tallies votes (ties broken randomly) and builds the next round.
-- Receipts: app pings `/health` until the server is awake, uploads, then polls the job. Split math
-  runs on the server in integer cents, so totals always add up exactly.
+  so when the host changes phase everyone moves together.
+- Bracket: the host shuffles ideas and pairs them. An odd count gives one idea a bye (never the same
+  idea twice if avoidable). "Close round" tallies votes (ties broken randomly) and builds the next round.
+- Firestore rules only accept ideas during *suggest* and votes for the open round during *vote*, from
+  players in the room, with one vote per player per match.
+- Receipts: OpenAI (with the user's key) or backend OCR produces line items, which the user can edit.
+  The split runs on the server in integer cents (largest-remainder rounding), so shares always add up
+  to the exact total.
 
 ## Known limits
-- The host's device tallies rounds; a determined cheater with a modified client could tamper. Move
-  `closeRound` into a Cloud Function for strict fairness.
-- Receipt jobs are held in memory (lost on restart). The backend endpoints are unauthenticated;
-  add Firebase ID-token verification before making it public.
-- I could not compile or run anything in my sandbox (no Flutter, and Maven Central is blocked),
-  so expect to fix a typo or two on the first build.
+- The host's device tallies rounds, so a host with a modified client could tamper. For strict fairness,
+  move `closeRound` into a Cloud Function.
+- Backend OCR jobs are kept in memory for 15 minutes and lost on restart (the app tells the user to
+  retry). The backend endpoints are unauthenticated. They hold no secrets, but add Firebase ID-token
+  verification if you want to stop other people from using your OCR server.

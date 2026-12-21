@@ -17,7 +17,7 @@ public class SplitService {
         List<String> names;
         if (even) {
             int n = Math.max(1, r.evenCount() == null ? 1 : r.evenCount());
-            names = IntStream.rangeClosed(1, n).mapToObj(i -> "Person" + i).toList();
+            names = IntStream.rangeClosed(1, n).mapToObj(i -> "Person " + i).toList();
         } else {
             names = r.people() == null ? List.of() : r.people();
         }
@@ -58,7 +58,17 @@ public class SplitService {
         return w;
     }
 
+    /**
+     * Splits {@code total} cents in proportion to {@code weights} (largest-remainder
+     * method), so the parts always sum to exactly {@code total}. Negative totals,
+     * like a discount, are split the same way with the sign flipped.
+     */
     static long[] allocate(long total, long[] weights) {
+        if (total < 0) {
+            long[] pos = allocate(-total, weights);
+            for (int i = 0; i < pos.length; i++) pos[i] = -pos[i];
+            return pos;
+        }
         int n = weights.length;
         long sum = Arrays.stream(weights).sum();
         if (sum == 0) {

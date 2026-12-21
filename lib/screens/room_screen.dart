@@ -47,7 +47,7 @@ class RoomScreen extends StatelessWidget {
                             key: ValueKey(phase == 'vote' ? 'vote${room['round']}' : phase),
                             child: switch (phase) {
                                 'lobby' => _Lobby(code: code, svc: svc),
-                                'suggest' => _Suggest(code: code, svc: svc),
+                                'suggest' => _Suggest(code: code, svc: svc, isHost: isHost),
                                 'vote' => _Vote(code: code, room: room, svc: svc),
                                 _ => _Results(room: room),
                             },
@@ -60,15 +60,32 @@ class RoomScreen extends StatelessWidget {
     }
 }
 
-class _HostBar extends StatelessWidget {
+class _HostBar extends StatefulWidget {
     final String code, phase;
     final bool isHost;
     final RoomService svc;
     const _HostBar({required this.code, required this.phase, required this.isHost, required this.svc});
 
     @override
+    State<_HostBar> createState() => _HostBarState();
+}
+
+class _HostBarState extends State<_HostBar> {
+    // Blocks double taps: two quick "Close round" taps would otherwise tally twice
+    // and skip a round.
+    bool _busy = false;
+
+    Future<void> _run(Future<void> Function() action) async {
+        if (_busy) return;
+        setState(() => _busy = true);
+        await guarded(context, action);
+        if (mounted) setState(() => _busy = false);
+    }
+
+    @override
     Widget build(BuildContext context) {
-        if (!isHost) {
+        final code = widget.code, svc = widget.svc;
+        if (!widget.isHost) {
             return const SafeArea(
                 child: Padding(
                     padding: EdgeInsets.all(16),
@@ -80,7 +97,7 @@ class _HostBar extends StatelessWidget {
                 ),
             );
         }
-        final (label, icon, action) = switch (phase) {
+        final (label, icon, action) = switch (widget.phase) {
             'lobby' => ('Start suggesting', Icons.lightbulb_rounded, () => svc.setPhase(code, 'suggest')),
             'suggest' => ('Start voting', Icons.how_to_vote_rounded, () => svc.startVoting(code)),
             'vote' => ('Close round', Icons.flag_rounded, () => svc.closeRound(code)),
@@ -93,8 +110,11 @@ class _HostBar extends StatelessWidget {
                     width: double.infinity,
                     child: FilledButton.icon(
                         style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-                        onPressed: () => guarded(context, action),
-                        icon: Icon(icon),
+                        onPressed: _busy ? null : () => _run(action),
+                        icon: _busy
+                            ? const SizedBox(
+                                height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                            : Icon(icon),
                         label: Text(label),
                     ),
                 ),
@@ -168,13 +188,20 @@ class _Lobby extends StatelessWidget {
 class _Suggest extends StatefulWidget {
     final String code;
     final RoomService svc;
-    const _Suggest({required this.code, required this.svc});
+    final bool isHost;
+    const _Suggest({required this.code, required this.svc, required this.isHost});
     @override
     State<_Suggest> createState() => _SuggestState();
 }
 
 class _SuggestState extends State<_Suggest> {
     final _ctl = TextEditingController();
+
+    @override
+    void dispose() {
+        _ctl.dispose();
+        super.dispose();
+    }
 
     Future<void> _add() async {
         final text = _ctl.text;
@@ -219,7 +246,7 @@ class _SuggestState extends State<_Suggest> {
                                                 child: ListTile(
                                                     title: Text(d['text'] as String),
                                                     subtitle: Text(d['authorName'] as String),
-                                                    trailing: d['authorUid'] == widget.svc.uid
+                                                    trailing: d['authorUid'] == widget.svc.uid || widget.isHost
                                                         ? IconButton(
                                                             icon: const Icon(Icons.close_rounded),
                                                             onPressed: () => widget.svc.deleteIdea(widget.code, d.id))
