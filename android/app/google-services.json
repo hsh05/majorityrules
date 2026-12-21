@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "231626247226",
+    "project_id": "majorityrules-cd3c7",
+    "storage_bucket": "majorityrules-cd3c7.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:231626247226:android:44e116243e27118f767903",
+        "android_client_info": {
+          "package_name": "com.example.majorityrules"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBLpWSET1d7d44npcLTtcpXMUn4iMsmO2E"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

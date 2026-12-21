@@ -1,7 +1,7 @@
-name: majorityrules
-description: "A new Flutter project."
-publish_to: 'none'
-version: 0.1.0+1
+name: majority_rules
+description: Group decision bracket game and receipt splitter.
+publish_to: none
+version: 1.0.0+1
 
 environment:
   sdk: ^3.12.1
@@ -9,6 +9,11 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  firebase_core: ^5.1.0
+  firebase_auth: ^7.0.1
+  cloud_firestore: ^7.1.0
+  image_picker: ^1.2.4
+  http: ^1.6.0
 
 dev_dependencies:
   flutter_test:
