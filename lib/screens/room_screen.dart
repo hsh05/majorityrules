@@ -345,14 +345,18 @@ class _Vote extends StatelessWidget {
                                             subtitle: const Text('Free pass to the next round'),
                                         ),
                                     )
-                                : Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                                    option(Map<String, dynamic>.from(matchups[i]['a']), i),
-                                    Padding(
-                                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                                        child: Center(child: Text('VS', style: t.textTheme.labelLarge)),
-                                    ),
-                                    option(Map<String, dynamic>.from(matchups[i]['b']), i),
-                                ]),
+                                // IntrinsicHeight gives the stretched Row a finite height
+                                // inside the ListView, so both cards match in height.
+                                : IntrinsicHeight(
+                                    child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                                        option(Map<String, dynamic>.from(matchups[i]['a']), i),
+                                        Padding(
+                                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                                            child: Center(child: Text('VS', style: t.textTheme.labelLarge)),
+                                        ),
+                                        option(Map<String, dynamic>.from(matchups[i]['b']), i),
+                                    ]),
+                                ),
                             ),
                     ],
                 );
