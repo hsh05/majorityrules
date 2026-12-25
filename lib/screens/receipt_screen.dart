@@ -8,6 +8,7 @@ import '../models.dart';
 import '../services/key_store.dart';
 import '../services/openai_receipt.dart';
 import '../services/receipt_api.dart';
+import '../services/split.dart';
 import '../util.dart';
 
 enum Stage { pick, loading, review, result }
@@ -290,7 +291,7 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
     });
   }
 
-  Future<void> _calculate() async {
+  void _calculate() {
     if (items.isEmpty) {
       _snack('Add at least one item.');
       return;
@@ -299,23 +300,20 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
       _snack('Assign every item to at least one person.');
       return;
     }
-    await guarded(context, () async {
-      final res = await _api.split({
-        'mode': mode == SplitMode.even ? 'EVEN' : 'ITEMS',
-        'evenCount': evenCount,
-        'people': mode == SplitMode.even ? [] : people,
-        'items': [
-          for (var i = 0; i < items.length; i++)
-            {'priceCents': items[i].priceCents, 'assignedTo': assigned[i].toList()}
-        ],
-        'taxCents': toCents(_tax.text),
-        'tipCents': toCents(_tip.text),
-      });
-      if (!mounted) return;
-      setState(() {
-        shares = res;
-        stage = Stage.result;
-      });
+    // The split is plain math, so it runs on the device: no server needed.
+    final cents = [for (final it in items) it.priceCents];
+    final tax = toCents(_tax.text), tip = toCents(_tip.text);
+    setState(() {
+      shares = mode == SplitMode.even
+          ? splitEvenly(itemCents: cents, count: evenCount, taxCents: tax, tipCents: tip)
+          : splitByItem(
+              people: people,
+              itemCents: cents,
+              assignedTo: assigned,
+              taxCents: tax,
+              tipCents: tip,
+            );
+      stage = Stage.result;
     });
   }
 

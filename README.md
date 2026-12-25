@@ -6,7 +6,7 @@ A Flutter app with two tools for groups:
 - **Split a receipt**: snap a photo, fix anything misread, and see who owes what, tax and tip included.
 
 The Flutter app lives in the repo root (`lib/`). A small Spring Boot service in `backend/` does free OCR
-and the split math.
+for users without an OpenAI key. Everything else, including the split math, runs in the app.
 
 ## Bring your own OpenAI key
 
@@ -30,7 +30,7 @@ Receipts are read most accurately by OpenAI vision, using **each user's own Open
 Local (needs Java 17+ and Tesseract: on PATH, or set `OCR_TESSERACT` to its full path, e.g. `C:\Program Files\Tesseract-OCR\tesseract.exe`):
 ```
 cd backend && mvn spring-boot:run
-cd backend && mvn test                    # split math + OCR parsing tests
+cd backend && mvn test                    # OCR parsing tests
 ```
 Deploy: the `Dockerfile` builds the jar and installs Tesseract. Any container host works. Free tiers
 that sleep when idle are fine, because the app pings `/health` and waits for the server to wake up.
@@ -53,8 +53,8 @@ emulator). Plain `http` is allowed only in debug builds, so release builds need 
 - Firestore rules only accept ideas during *suggest* and votes for the open round during *vote*, from
   players in the room, with one vote per player per match.
 - Receipts: OpenAI (with the user's key) or backend OCR produces line items, which the user can edit.
-  The split runs on the server in integer cents (largest-remainder rounding), so shares always add up
-  to the exact total.
+  The split runs in the app (`lib/services/split.dart`) in integer cents (largest-remainder rounding),
+  so shares always add up to the exact total and work with no server.
 
 ## Known limits
 - The host's device tallies rounds, so a host with a modified client could tamper. For strict fairness,

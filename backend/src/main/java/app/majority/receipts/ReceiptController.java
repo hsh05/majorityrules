@@ -12,11 +12,9 @@ import java.util.Map;
 @CrossOrigin(origins = "*")
 public class ReceiptController {
     private final JobService jobs;
-    private final SplitService splitter;
 
-    public ReceiptController(JobService jobs, SplitService splitter) {
+    public ReceiptController(JobService jobs) {
         this.jobs = jobs;
-        this.splitter = splitter;
     }
 
     @GetMapping("/health")
@@ -36,11 +34,6 @@ public class ReceiptController {
     public ResponseEntity<Dto.JobView> status(@PathVariable String id) {
         Dto.JobView v = jobs.get(id);
         return v == null ? ResponseEntity.notFound().build() : ResponseEntity.ok(v);
-    }
-
-    @PostMapping("/api/receipts/split")
-    public Dto.SplitResponse split(@RequestBody Dto.SplitRequest req) {
-        return splitter.split(req);
     }
 
     @ExceptionHandler(IllegalArgumentException.class)

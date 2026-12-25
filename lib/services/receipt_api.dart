@@ -97,14 +97,4 @@ class ReceiptApi {
     }
     throw TimeoutException('Reading the receipt took too long.');
   }
-
-  Future<List<PersonShare>> split(Map<String, dynamic> payload) async {
-    final res = await http
-        .post(_u('/api/receipts/split'),
-            headers: {'Content-Type': 'application/json'}, body: jsonEncode(payload))
-        .timeout(const Duration(seconds: 20));
-    if (res.statusCode != 200) throw Exception('Split failed: ${res.body}');
-    final j = jsonDecode(res.body) as Map<String, dynamic>;
-    return (j['people'] as List).map((p) => PersonShare.fromJson(p)).toList();
-  }
 }

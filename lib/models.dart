@@ -33,10 +33,11 @@ class Receipt {
 class PersonShare {
   final String name;
   final int subtotalCents, taxCents, tipCents, totalCents;
-  PersonShare.fromJson(Map<String, dynamic> j)
-      : name = j['name'] as String,
-        subtotalCents = (j['subtotalCents'] as num).toInt(),
-        taxCents = (j['taxCents'] as num).toInt(),
-        tipCents = (j['tipCents'] as num).toInt(),
-        totalCents = (j['totalCents'] as num).toInt();
+  const PersonShare({
+    required this.name,
+    required this.subtotalCents,
+    required this.taxCents,
+    required this.tipCents,
+    required this.totalCents,
+  });
 }
