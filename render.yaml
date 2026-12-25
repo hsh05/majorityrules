@@ -1,0 +1,15 @@
+# Render Blueprint: the free-OCR receipts backend. Deploy it from the Render dashboard
+# with New > Blueprint and this repo. It needs no secrets.
+services:
+  - type: web
+    name: majorityrules-receipts
+    runtime: docker
+    plan: free
+    dockerContext: ./backend
+    dockerfilePath: ./backend/Dockerfile
+    healthCheckPath: /health
+    autoDeploy: true
+    # Only redeploy when the backend changes, not on app-only commits.
+    buildFilter:
+      paths:
+        - backend/**

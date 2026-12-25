@@ -32,9 +32,11 @@ Local (needs Java 17+ and Tesseract: on PATH, or set `OCR_TESSERACT` to its full
 cd backend && mvn spring-boot:run
 cd backend && mvn test                    # OCR parsing tests
 ```
-Deploy: the `Dockerfile` builds the jar and installs Tesseract. Any container host works. Free tiers
-that sleep when idle are fine, because the app pings `/health` and waits for the server to wake up.
-The backend needs **no secrets**.
+Deploy to Render (free): in the Render dashboard choose **New > Blueprint**, pick this repo, and
+apply. `render.yaml` sets up a free Docker web service from `backend/Dockerfile`, which builds the jar
+and installs Tesseract. It redeploys only when `backend/` changes. The backend needs **no secrets**.
+The free plan sleeps after 15 idle minutes; that's fine, because the app pings `/health` and waits
+(up to 3 minutes) for it to wake. Any other container host works with the same `Dockerfile`.
 
 ## 3. Run the app
 ```
