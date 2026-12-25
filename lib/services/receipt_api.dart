@@ -10,8 +10,10 @@ import 'openai_receipt.dart';
 
 class ReceiptApi {
   static const baseUrl =
-      // flutter run --dart-define=API_URL=https://your-service.onrender.com
-      String.fromEnvironment('API_URL', defaultValue: 'http://10.0.2.2:8080');
+      // The free Render service by default. For a local backend from the Android emulator:
+      // flutter run --dart-define=API_URL=http://10.0.2.2:8080
+      String.fromEnvironment('API_URL',
+          defaultValue: 'https://majorityrules-receipts.onrender.com');
 
   Uri _u(String path) => Uri.parse('$baseUrl$path');
 

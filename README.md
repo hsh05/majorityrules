@@ -42,10 +42,12 @@ The free plan sleeps after 15 idle minutes; that's fine, because the app pings `
 ```
 flutter pub get
 flutter test
-flutter run --dart-define=API_URL=https://your-backend.example.com
+flutter run                                               # uses the Render backend
+flutter run --dart-define=API_URL=http://10.0.2.2:8080    # local backend, from the Android emulator
 ```
-Without `API_URL` the app uses `http://10.0.2.2:8080` (your computer's localhost from the Android
-emulator). Plain `http` is allowed only in debug builds, so release builds need an `https` backend.
+By default the app uses the hosted backend at `https://majorityrules-receipts.onrender.com`. If you
+deploy your own, pass its URL as `API_URL`. Plain `http` is allowed only in debug builds, so release
+builds need an `https` backend.
 
 ## How it works
 - Room doc `rooms/{code}` holds `phase` (lobby → suggest → vote → results). Every client streams it,
