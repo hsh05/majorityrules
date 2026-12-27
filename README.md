@@ -8,6 +8,24 @@ A Flutter app with two tools for groups:
 The Flutter app lives in the repo root (`lib/`). A small Spring Boot service in `backend/` does free OCR
 for users without an OpenAI key. Everything else, including the split math, runs in the app.
 
+## Screenshots
+
+### Majority Rules
+
+| Welcome | Home | Room code | Ideas |
+|:-:|:-:|:-:|:-:|
+| <img src="docs/screenshots/welcome.png" width="200" alt="Welcome screen asking for your name"> | <img src="docs/screenshots/home.png" width="200" alt="Home screen with the two tools"> | <img src="docs/screenshots/room.png" width="200" alt="Room code to share"> | <img src="docs/screenshots/ideas.png" width="200" alt="Everyone adds ideas"> |
+
+| Voting | Winner |
+|:-:|:-:|
+| <img src="docs/screenshots/voting.png" width="200" alt="A bracket round, with a free pass for the odd idea out"> | <img src="docs/screenshots/winner.png" width="200" alt="The winning idea"> |
+
+### Split a receipt
+
+| Review the receipt | Who owes what |
+|:-:|:-:|
+| <img src="docs/screenshots/receipt.png" width="200" alt="Scanned items, tax and tip, ready to fix"> | <img src="docs/screenshots/by-item.png" width="200" alt="Split by item, tax and tip included"> |
+
 ## Bring your own OpenAI key
 
 Receipts are read most accurately by OpenAI vision, using **each user's own OpenAI API key**:
